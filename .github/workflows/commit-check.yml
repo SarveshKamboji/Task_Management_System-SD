@@ -1,0 +1,70 @@
+
+name: Commit Check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  commit-check:
+    name: Validate Commit Messages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate Commit Messages
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.event.after }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            RANGE="$BASE_SHA...$HEAD_SHA"
+            COMMITS=$(git rev-list "$RANGE")
+          elif [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
+            COMMITS=$(git rev-list "$AFTER_SHA")
+          else
+            COMMITS=$(git rev-list "$BEFORE_SHA..$AFTER_SHA")
+          fi
+
+          if [[ -z "$COMMITS" ]]; then
+            echo "No commits found to validate."
+            exit 0
+          fi
+
+          FAILED=0
+
+          while IFS= read -r COMMIT; do
+            MESSAGE=$(git log -1 --format=%s "$COMMIT")
+
+            echo "Checking: $MESSAGE"
+
+            if [[ ! "$MESSAGE" =~ ^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?(!)?:\ .+ ]]; then
+              echo "::error::Invalid commit message: $MESSAGE"
+              FAILED=1
+            fi
+          done <<< "$COMMITS"
+
+          if [[ "$FAILED" -ne 0 ]]; then
+            echo "Commit message validation failed."
+            echo "Use: type(scope): description"
+            exit 1
+          fi
+
+          echo "All commit messages follow Conventional Commits."
