@@ -15,15 +15,18 @@ on:
     branches:
       - main
 
-permissions:
-  contents: read
-  pull-requests: read
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   pr-validation:
     name: PR Title Validation
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
+
+    permissions:
+      pull-requests: read
 
     steps:
       - name: Validate PR Title
@@ -42,6 +45,9 @@ jobs:
   build-and-test:
     name: Build and Test
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout Repository
