@@ -72,7 +72,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ secrets.DOCKERHUB_USERNAME }}/task-management-springboot
+          images: ${{ secrets.DOCKERHUB_USERNAME }}/task-management-api
           tags: |
             type=raw,value=latest
             type=sha,prefix=sha-
