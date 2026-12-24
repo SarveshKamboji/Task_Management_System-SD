@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -26,7 +27,7 @@ class UserIntegrationTest {
     @Test
     void createUserAndRetrieveIt() throws Exception {
 
-        mockMvc.perform(post("/api/users")
+        mockMvc.perform(post("/api/users").with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                         {
@@ -41,7 +42,7 @@ class UserIntegrationTest {
                 .andExpect(jsonPath("$.email")
                         .value("integration@example.com"));
 
-        mockMvc.perform(get("/api/users"))
+        mockMvc.perform(get("/api/users").with(jwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].name")
@@ -59,12 +60,12 @@ class UserIntegrationTest {
                 }
                 """;
 
-        mockMvc.perform(post("/api/users")
+        mockMvc.perform(post("/api/users").with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post("/api/users")
+        mockMvc.perform(post("/api/users").with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                         {
@@ -79,7 +80,7 @@ class UserIntegrationTest {
     @Test
     void createUserWithInvalidEmail() throws Exception {
 
-        mockMvc.perform(post("/api/users")
+        mockMvc.perform(post("/api/users").with(jwt())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                         {
@@ -94,7 +95,7 @@ class UserIntegrationTest {
     @Test
     void getNonExistingUser() throws Exception {
 
-        mockMvc.perform(get("/api/users/999999"))
+        mockMvc.perform(get("/api/users/999999").with(jwt()))
                 .andExpect(status().isNotFound());
     }
 }

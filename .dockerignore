@@ -6,6 +6,7 @@ target/
 *.iml
 .env
 .env.*
+src/main/resources/keys/private.pem
 *.log
 compose.yaml
 DEPLOYMENT.md

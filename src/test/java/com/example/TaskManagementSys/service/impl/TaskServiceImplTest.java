@@ -7,6 +7,8 @@ import com.example.TaskManagementSys.exception.ResourceNotFoundException;
 import com.example.TaskManagementSys.model.*;
 import com.example.TaskManagementSys.repository.TaskRepository;
 import com.example.TaskManagementSys.repository.UserRepository;
+import com.example.TaskManagementSys.repository.EmailJobRepository;
+import com.example.TaskManagementSys.repository.IdempotencyRecordRepository;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -31,6 +34,15 @@ class TaskServiceImplTest {
 
     @Mock
     UserRepository userRepository;
+
+    @Mock
+    EmailJobRepository emailJobRepository;
+
+    @Mock
+    IdempotencyRecordRepository idempotencyRecordRepository;
+
+    @Mock
+    PlatformTransactionManager transactionManager;
 
     @InjectMocks
     TaskServiceImpl taskService;

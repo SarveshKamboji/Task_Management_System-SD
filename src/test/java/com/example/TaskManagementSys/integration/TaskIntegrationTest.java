@@ -14,6 +14,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest
@@ -37,6 +38,8 @@ class TaskIntegrationTest {
         );
 
         mockMvc.perform(post("/api/tasks")
+                        .with(jwt().jwt(token -> token.subject(user.getId().toString())))
+                        .header("Idempotency-Key", "9f8c35f9-0b9f-4a50-bf11-46a559e7461f")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                         {
@@ -56,10 +59,10 @@ class TaskIntegrationTest {
                 .andExpect(jsonPath("$.userName").value("Test User"));
 
         // Verify that the task can be retrieved from the database
-        mockMvc.perform(get("/api/tasks"))
+        mockMvc.perform(get("/api/tasks").with(jwt()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].title")
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.items[0].title")
                         .value("Integration Testing"));
     }
 
@@ -68,6 +71,8 @@ class TaskIntegrationTest {
     void createTaskWithInvalidUserId() throws Exception {
 
         mockMvc.perform(post("/api/tasks")
+                        .with(jwt())
+                        .header("Idempotency-Key", "5dc48240-36e4-4647-9294-53d10b5d706f")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                         {
@@ -89,6 +94,8 @@ class TaskIntegrationTest {
         );
 
         mockMvc.perform(post("/api/tasks")
+                        .with(jwt().jwt(token -> token.subject(user.getId().toString())))
+                        .header("Idempotency-Key", "5d974bd0-1a41-4c39-bdd1-2055b06d27e2")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                         {
@@ -104,7 +111,7 @@ class TaskIntegrationTest {
     @Test
     void getNonExistingTask() throws Exception {
 
-        mockMvc.perform(get("/api/tasks/999999"))
+        mockMvc.perform(get("/api/tasks/999999").with(jwt()))
                 .andExpect(status().isNotFound());
     }
 }

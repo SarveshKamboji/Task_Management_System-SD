@@ -5,12 +5,16 @@ import com.example.TaskManagementSys.dto.request.TaskPatchRequestDTO;
 import com.example.TaskManagementSys.dto.request.TaskRequestDTO;
 import com.example.TaskManagementSys.dto.request.TaskUpdateRequestDTO;
 import com.example.TaskManagementSys.dto.response.TaskResponseDTO;
+import com.example.TaskManagementSys.dto.response.TaskCreationResult;
+import com.example.TaskManagementSys.dto.response.TaskPageResponseDTO;
 import com.example.TaskManagementSys.model.TaskStatus;
 import com.example.TaskManagementSys.service.TaskService;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -25,49 +29,26 @@ public class TaskController {
         this.taskService = taskService;
     }
 
-    // 1. Create Task - POST
     @PostMapping
     public ResponseEntity<TaskResponseDTO> createTask(
-            @Valid @RequestBody TaskRequestDTO request) {
+            @Valid @RequestBody TaskRequestDTO request,
+            @RequestHeader("Idempotency-Key") String idempotencyKey) {
 
-        TaskResponseDTO created = taskService.createTask(request);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+        TaskCreationResult result = taskService.createTask(request, idempotencyKey);
+        return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK)
+                .body(result.task());
     }
 
-    // 2. Get All Tasks - GET
-    @GetMapping(params = {"!status", "!userId"})
-    public ResponseEntity<List<TaskResponseDTO>> getAllTasks() {
+    @GetMapping
+    public ResponseEntity<TaskPageResponseDTO> getTasks(
+            @RequestParam(required = false) TaskStatus status,
+            @RequestParam(required = false) Long userId,
+            @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(required = false, name = "after") String afterCursor) {
 
-        return ResponseEntity.ok(taskService.getTasks(null, null));
+        return ResponseEntity.ok(taskService.getTasks(status, userId, limit, afterCursor));
     }
 
-    // 3. Get Tasks By Status - GET
-    @GetMapping(params = "status")
-    public ResponseEntity<List<TaskResponseDTO>> getTasksByStatus(
-            @RequestParam TaskStatus status) {
-
-        return ResponseEntity.ok(taskService.getTasks(status, null));
-    }
-
-    // 4. Get Tasks By User ID - GET
-    @GetMapping(params = "userId")
-    public ResponseEntity<List<TaskResponseDTO>> getTasksByUser(
-            @RequestParam Long userId) {
-
-        return ResponseEntity.ok(taskService.getTasks(null, userId));
-    }
-
-    // 5. Get Tasks By User ID and Status - GET
-    @GetMapping(params = {"userId", "status"})
-    public ResponseEntity<List<TaskResponseDTO>> getTasksByUserAndStatus(
-            @RequestParam Long userId,
-            @RequestParam TaskStatus status) {
-
-        return ResponseEntity.ok(taskService.getTasks(status, userId));
-    }
-
-    // 6. Get Task By ID - GET
     @GetMapping("/{id}")
     public ResponseEntity<TaskResponseDTO> getTaskById(
             @PathVariable Long id) {
@@ -75,31 +56,39 @@ public class TaskController {
         return ResponseEntity.ok(taskService.getTaskById(id));
     }
 
-    // 7. Update Task - PUT
     @PutMapping("/{id}")
     public ResponseEntity<TaskResponseDTO> updateTask(
             @PathVariable Long id,
-            @Valid @RequestBody TaskUpdateRequestDTO request) {
+            @Valid @RequestBody TaskUpdateRequestDTO request,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        return ResponseEntity.ok(taskService.updateTask(id, request));
+        return ResponseEntity.ok(taskService.updateTask(id, request, userId(jwt)));
     }
 
-    // 8. Partially Update Task - PATCH
     @PatchMapping("/{id}")
     public ResponseEntity<TaskResponseDTO> patchTask(
             @PathVariable Long id,
-            @Valid @RequestBody TaskPatchRequestDTO request) {
+            @Valid @RequestBody TaskPatchRequestDTO request,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        return ResponseEntity.ok(taskService.patchTask(id, request));
+        return ResponseEntity.ok(taskService.patchTask(id, request, userId(jwt)));
     }
 
-    // 9. Delete Task - DELETE
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTask(
-            @PathVariable Long id) {
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
 
-        taskService.deleteTask(id);
+        taskService.deleteTask(id, userId(jwt));
 
         return ResponseEntity.noContent().build();
+    }
+
+    private Long userId(Jwt jwt) {
+        try {
+            return Long.parseLong(jwt.getSubject());
+        } catch (NumberFormatException exception) {
+            throw new IllegalArgumentException("JWT subject must be a numeric user id");
+        }
     }
 }

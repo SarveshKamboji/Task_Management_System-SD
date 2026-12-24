@@ -12,16 +12,24 @@ import com.example.TaskManagementSys.service.UserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
+import com.example.TaskManagementSys.dto.request.UserRegistrationRequestDTO;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Service
 @Transactional
 public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final TaskRepository taskRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserServiceImpl(UserRepository userRepository, TaskRepository taskRepository) {
+    public UserServiceImpl(
+            UserRepository userRepository,
+            TaskRepository taskRepository,
+            PasswordEncoder passwordEncoder) {
+
         this.userRepository = userRepository;
         this.taskRepository = taskRepository;
+        this.passwordEncoder = passwordEncoder;
     }
     @Override
     public UserResponseDTO createUser(UserRequestDTO request) {
@@ -47,6 +55,30 @@ public class UserServiceImpl implements UserService {
                 .map(this::toResponse)
                 .toList();
     }
+
+
+    @Override
+    public UserResponseDTO registerUser(UserRegistrationRequestDTO request) {
+
+        String email = request.getEmail().trim();
+
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new DuplicateResourceException(
+                    "User already exists with email: " + email);
+        }
+
+        User user = new User(
+                request.getName().trim(),
+                email
+        );
+
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+
+        User saved = userRepository.save(user);
+
+        return toResponse(saved);
+    }
+
 
     @Override
     public UserResponseDTO updateUser(Long id, UserRequestDTO request) {

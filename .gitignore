@@ -51,3 +51,8 @@ target/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# RSA keys and other sensitive key files
+src/main/resources/keys/
+*.pem
+*.key

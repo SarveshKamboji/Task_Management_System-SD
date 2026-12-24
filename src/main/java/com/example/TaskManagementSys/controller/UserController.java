@@ -3,6 +3,7 @@ package com.example.TaskManagementSys.controller;
 import com.example.TaskManagementSys.dto.request.UserPatchRequestDTO;
 import com.example.TaskManagementSys.dto.request.UserRequestDTO;
 import com.example.TaskManagementSys.dto.response.UserResponseDTO;
+import com.example.TaskManagementSys.dto.request.UserRegistrationRequestDTO;
 import com.example.TaskManagementSys.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,15 @@ public class UserController {
     public ResponseEntity<UserResponseDTO> createUser(@Valid @RequestBody UserRequestDTO request) {
         UserResponseDTO created = userService.createUser(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<UserResponseDTO> registerUser(
+            @Valid @RequestBody UserRegistrationRequestDTO request) {
+
+        UserResponseDTO registered = userService.registerUser(request);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(registered);
     }
 
     @GetMapping

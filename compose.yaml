@@ -21,16 +21,31 @@ services:
     build: .
     container_name: task-management-app
     ports:
-      - "8080:8080"
+      - "8081:8081"
     environment:
+      PORT: 8081
       DB_HOST: mysql
       DB_PORT: 3306
       DB_NAME: ${MYSQL_DATABASE}
       DB_USERNAME: ${MYSQL_USER}
       DB_PASSWORD: ${MYSQL_PASSWORD}
+      JWT_PRIVATE_KEY: file:/run/secrets/jwt-private.pem
+    volumes:
+      - ./src/main/resources/keys/private.pem:/run/secrets/jwt-private.pem:ro
     depends_on:
       mysql:
         condition: service_healthy
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: task-management-nginx
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app:
+        condition: service_started
 
 volumes:
   mysql_data:
